@@ -1,59 +1,290 @@
-<div class="max-w-6xl mx-auto mt-8 bg-white p-6 rounded-2xl shadow">
-  <h1 class="text-xl font-semibold mb-4">Invoice Selection</h1>
+<!-- Centered container -->
+<div class="max-w-5xl mx-auto">
+<div class="rounded-2xl bg-white shadow-xl ring-1 ring-slate-100">
+  <!-- Title + Filters (GET) -->
+  <div class="flex flex-wrap items-end justify-between gap-4 p-6 border-b border-slate-100">
+    <h1 class="text-lg font-semibold text-slate-800">Invoice Selection</h1>
 
-  <% if flash[:alert] %>
-    <div class="mb-3 p-3 bg-amber-50 border border-amber-200 rounded">
-      <%= flash[:alert] %>
-    </div>
-  <% end %>
-
-  <%= form_with url: picker_path, method: :get, local: true, class: "mb-4 flex gap-4" do %>
-    <div>
-      <label>Month:</label>
-      <%= select_tag :month_num, options_for_select(@months, @selected_month), class: "border rounded px-3 py-2" %>
-    </div>
-    <div>
-      <label>Customer:</label>
-      <%= text_field_tag :customer, @customer, placeholder: "All customers", class: "border rounded px-3 py-2" %>
-    </div>
-    <%= submit_tag "Filter", class: "bg-blue-600 text-white px-4 py-2 rounded" %>
-  <% end %>
-
-  <% if @invoices.present? %>
-    <%= form_with url: validate_path, method: :post, local: true do %>
-      <input type="hidden" name="month" value="<%= @selected_month %>">
-      <table class="min-w-full border-collapse border border-slate-200 mb-4">
-        <thead>
-          <tr class="bg-slate-50">
-            <th></th>
-            <th>Invoice</th>
-            <th>Customer</th>
-            <th>Amount (€)</th>
-            <th>Adjustment (€)</th>
-            <th>Total (€)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @invoices.each do |inv| %>
-            <tr>
-              <td><%= check_box_tag "invoice_numbers[]", inv[:invoice_number] %></td>
-              <td><%= inv[:invoice_number] %></td>
-              <td><%= inv[:customer] %></td>
-              <td><%= number_with_precision(inv[:amount], precision: 2) %></td>
-              <td><%= number_with_precision(inv[:adjustment_amount], precision: 2) %></td>
-              <td><%= number_with_precision(inv[:total_amount], precision: 2) %></td>
-            </tr>
+    <%= form_with url: picker_path, method: :get, local: true, id: "filter-form", class: "flex flex-wrap items-end gap-3" do %>
+      <label for="month_num" class="text-sm text-slate-600">
+        <span class="block mb-1 font-medium">Month</span>
+        <select id="month_num" name="month_num"
+                class="w-44 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#177e87]">
+          <% @months.each do |value,label| %>
+            <option value="<%= value %>" <%= "selected" if value == @selected_month %>><%= label %></option>
           <% end %>
-        </tbody>
-      </table>
+        </select>
+      </label>
 
-      <div class="flex gap-3">
-        <%= submit_tag "Validate Selected", formaction: validate_path, class: "bg-blue-600 text-white px-4 py-2 rounded" %>
-        <%= submit_tag "Generate KPI Report", formaction: generate_kpi_path, class: "bg-green-600 text-white px-4 py-2 rounded" %>
-        <%= submit_tag "Generate Finance Report", formaction: generate_finance_path, class: "bg-green-700 text-white px-4 py-2 rounded" %>
-      </div>
+      <label class="text-sm text-slate-600">
+        <span class="block mb-1 font-medium">Customer</span>
+        <input name="customer" id="customer-input" value="<%= @customer.to_s %>" placeholder="All customers"
+               class="w-56 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#177e87]">
+      </label>
     <% end %>
-  <% else %>
-    <p class="text-gray-600 mt-4">No invoices found for this month.</p>
+  </div>
+
+  <!-- Validation / Actions form (POST) -->
+  <%= form_with url: validate_path, method: :post, local: true do %>
+    <div class="p-6">
+
+      <% if @error.present? %>
+        <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900">
+          <%= @error %>
+        </div>
+      <% end %>
+
+      <% if @excel_report.present? %>
+        <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-semibold text-green-800">KPI Report Generated</h3>
+              <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
+            </div>
+            <%# If you have a direct link/path var, use it; else fallback to reports_path %>
+            <%= link_to (@excel_report_link || "View in Reports"),
+                        (@excel_report_link || reports_path),
+                        class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @finance_report.present? %>
+        <div class="mb-4 p-4 bg-green-50 border border-green-200 rounded-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-semibold text-green-800">Finance Report Generated</h3>
+              <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
+            </div>
+            <%= link_to (@finance_report_link || "View in Reports"),
+                        (@finance_report_link || reports_path),
+                        class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Table -->
+      <div class="mt-2 overflow-x-auto">
+        <div class="flex justify-end mb-2">
+          <button type="button" id="toggle-all"
+                  class="inline-flex items-center rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-300">
+            Select All
+          </button>
+        </div>
+
+        <table class="min-w-full border-collapse">
+          <thead class="bg-slate-50">
+            <tr class="text-left text-slate-600 text-sm">
+              <th class="w-10 px-3 py-3"></th>
+              <th class="px-3 py-3 font-semibold">Invoice Number</th>
+              <th class="px-3 py-3 font-semibold">Customer</th>
+              <th class="px-3 py-3 font-semibold">Invoice Amount</th>
+              <th class="px-3 py-3 font-semibold">Adjustment Amount</th>
+              <th class="px-3 py-3 font-semibold">Total Amount</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+            <% if @invoices.present? %>
+              <% @invoices.group_by { |r| r[:company_group] }.each do |group, rows| %>
+                <% group_id = group.to_s.downcase.gsub(/[^\w]+/, "_") %>
+                <tr>
+                  <td colspan="6" class="px-3 py-2 bg-slate-100 text-slate-700 font-semibold"><%= group %></td>
+                </tr>
+
+                <% rows.each do |inv| %>
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-3 py-3">
+                      <input type="checkbox"
+                             name="invoice_numbers[]"
+                             value="<%= inv[:invoice_number] %>"
+                             data-amount="<%= inv[:amount] || 0 %>"
+                             data-group="<%= group_id %>"
+                             <%= "checked" if inv[:selected] %>
+                             class="h-4 w-4 rounded border-slate-300 accent-[#2A5CC4] focus:ring-2 focus:ring-[#2A5CC4]" />
+                    </td>
+                    <td class="px-3 py-3 text-slate-800"><%= inv[:invoice_number] %></td>
+                    <td class="px-3 py-3 text-slate-800"><%= inv[:customer] %></td>
+                    <td class="px-3 py-3 text-slate-800">€ <%= "%0.2f" % (inv[:amount] || 0) %></td>
+                    <td class="px-3 py-3 text-slate-800">€ <%= "%0.2f" % (inv[:adjustment_amount] || 0) %></td>
+                    <td class="px-3 py-3 text-slate-800">€ <%= "%0.2f" % (inv[:total_amount] || 0) %></td>
+                  </tr>
+                <% end %>
+
+                <!-- Subtotal for SELECTED items in this group -->
+                <tr>
+                  <td colspan="5" class="px-3 py-2 text-right font-semibold text-slate-700">
+                    Subtotal (<%= group %>) — selected
+                  </td>
+                  <td class="px-3 py-2 font-semibold text-slate-800"
+                      data-group-total="<%= group_id %>">€ 0.00</td>
+                </tr>
+              <% end %>
+            <% else %>
+              <tr>
+                <td colspan="6" class="px-3 py-10 text-center text-slate-500">No invoices for this month.</td>
+              </tr>
+            <% end %>
+          </tbody>
+
+          <tfoot>
+            <tr class="bg-slate-50">
+              <td colspan="2" class="px-3 py-3 text-slate-600">
+                <span id="selected-count">0</span> selected
+              </td>
+              <td colspan="3" class="px-3 py-3 text-right font-semibold text-slate-700">
+                Grand total — selected (ex VAT)
+              </td>
+              <td class="px-3 py-3 font-semibold text-slate-800 text-right whitespace-nowrap" id="grand-total">
+                € 0.00
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- carry filters through to actions -->
+      <input type="hidden" name="month" value="<%= @selected_month %>">
+      <input type="hidden" name="customer" value="<%= @customer.to_s %>">
+
+      <!-- ACTION BUTTONS — three endpoints via formaction -->
+      <div class="mt-6 flex flex-wrap gap-3 justify-end">
+        <button id="validate-btn" type="submit"
+                formaction="<%= validate_path %>"
+                class="inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F]"
+                disabled>
+          Validate Selected
+        </button>
+
+        <button id="kpi-btn" type="submit"
+                formaction="<%= generate_kpi_path %>"
+                class="inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F]"
+                disabled>
+          Generate KPI Report
+        </button>
+
+        <button id="finance-btn" type="submit"
+                formaction="<%= generate_finance_path %>"
+                class="inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F]"
+                disabled>
+          Generate Finance Report
+        </button>
+      </div>
+    </div>
   <% end %>
 </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const toggleBtn   = document.getElementById("toggle-all");
+  const validateBtn = document.getElementById("validate-btn");
+  const kpiBtn      = document.getElementById("kpi-btn");
+  const finBtn      = document.getElementById("finance-btn");
+  const checkboxes  = Array.from(document.querySelectorAll("input[name='invoice_numbers[]']"));
+  const grandEl     = document.getElementById("grand-total");
+  const selCountEl  = document.getElementById("selected-count");
+  const currency    = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
+
+  const filterForm     = document.getElementById('filter-form');
+  const monthSelect    = document.getElementById('month_num');
+  const customerInput  = document.getElementById('customer-input');
+
+  const monthHidden    = (document.querySelector('input[name="month"]')    || {}).value || "ALL";
+  const customerHidden = (document.querySelector('input[name="customer"]') || {}).value || "ALL";
+  const STORAGE_KEY    = `invsel:${monthHidden}:${customerHidden}`;
+
+  function setDisabled(el, disabled) {
+    if (!el) return;
+    el.disabled = disabled;
+    el.classList.toggle("opacity-50", disabled);
+    el.classList.toggle("cursor-not-allowed", disabled);
+  }
+
+  function updateActionButtons() {
+    const anyChecked = checkboxes.some(b => b.checked);
+    setDisabled(validateBtn, !anyChecked);
+    setDisabled(kpiBtn, !anyChecked);
+    setDisabled(finBtn, !anyChecked);
+  }
+
+  function computeTotals() {
+    const subtotals = {};
+    let grand = 0;
+    let selectedCount = 0;
+
+    checkboxes.forEach(cb => {
+      if (!cb.checked) return;
+      const amt = parseFloat(cb.dataset.amount || "0");
+      const gid = cb.dataset.group || "";
+      if (!isNaN(amt)) {
+        grand += amt;
+        selectedCount += 1;
+        subtotals[gid] = (subtotals[gid] || 0) + amt;
+      }
+    });
+
+    document.querySelectorAll("[data-group-total]").forEach(cell => {
+      const gid = cell.getAttribute("data-group-total") || "";
+      const val = subtotals[gid] || 0;
+      cell.textContent = currency.format(val);
+    });
+
+    if (grandEl)    grandEl.textContent = currency.format(grand);
+    if (selCountEl) selCountEl.textContent = selectedCount.toString();
+  }
+
+  function loadSaved() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const set = new Set(saved);
+      checkboxes.forEach(cb => { cb.checked = set.has(cb.value); });
+    } catch {}
+  }
+
+  function saveNow() {
+    const selected = checkboxes.filter(cb => cb.checked).map(cb => cb.value);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(selected));
+  }
+
+  // Init
+  loadSaved();
+  let allSelected = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+  if (toggleBtn) toggleBtn.textContent = allSelected ? "Deselect All" : "Select All";
+  updateActionButtons();
+  computeTotals();
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      const shouldSelectAll = !(checkboxes.every(cb => cb.checked));
+      checkboxes.forEach(cb => { cb.checked = shouldSelectAll; });
+      saveNow();
+      updateActionButtons();
+      computeTotals();
+      toggleBtn.textContent = shouldSelectAll ? "Deselect All" : "Select All";
+    });
+  }
+
+  checkboxes.forEach(cb => {
+    cb.addEventListener("change", () => {
+      const total = checkboxes.length;
+      const checked = checkboxes.filter(x => x.checked).length;
+      const nowAll = checked === total && total > 0;
+      if (toggleBtn) toggleBtn.textContent = nowAll ? "Deselect All" : "Select All";
+      saveNow();
+      updateActionButtons();
+      computeTotals();
+    });
+  });
+
+  if (filterForm && monthSelect) {
+    monthSelect.addEventListener('change', () => filterForm.submit());
+  }
+
+  if (filterForm && customerInput) {
+    customerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') filterForm.submit();
+    });
+  }
+});
+</script>

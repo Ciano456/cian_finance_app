@@ -1,0 +1,84 @@
+<%= form_with(model: @invoice, local: true) do |form| %>
+  <% if @invoice.errors.any? %>
+    <div class="mb-4 border border-red-200 bg-red-50 rounded-lg p-3">
+      <p class="text-sm font-semibold text-red-800 mb-1">
+        There <%= @invoice.errors.count == 1 ? "is 1 error" : "are #{@invoice.errors.count} errors" %> with this invoice:
+      </p>
+      <ul class="list-disc pl-5 text-sm text-red-700 space-y-1">
+        <% @invoice.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="space-y-4">
+    <!-- Invoice Number -->
+    <div>
+      <%= form.label :invoice_number, "Invoice Number", class: "block text-sm font-medium mb-1" %>
+      <%= form.text_field :invoice_number,
+          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+          required: true %>
+    </div>
+
+    <!-- Customer (string) -->
+    <div>
+      <%= form.label :customer, "Customer (name)", class: "block text-sm font-medium mb-1" %>
+      <%= form.text_field :customer,
+          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+          placeholder: "Match the Customer name exactly",
+          required: true %>
+    </div>
+
+    <!-- Close Date -->
+    <div>
+      <%= form.label :c_invoice_close_date, "Invoice Close Date", class: "block text-sm font-medium mb-1" %>
+      <%= form.date_field :c_invoice_close_date,
+          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+          required: true %>
+    </div>
+
+    <!-- Totals -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div>
+        <%= form.label :item_total, "Item Total (€)", class: "block text-sm font-medium mb-1" %>
+        <%= form.number_field :item_total,
+            step: "0.01",
+            class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+            required: true %>
+      </div>
+
+      <div>
+        <%= form.label :adjustment_total, "Adjustment Total (€)", class: "block text-sm font-medium mb-1" %>
+        <%= form.number_field :adjustment_total,
+            step: "0.01",
+            class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+            required: true %>
+      </div>
+
+      <div>
+        <%= form.label :amount_due, "Amount Due (€)", class: "block text-sm font-medium mb-1" %>
+        <%= form.number_field :amount_due,
+            step: "0.01",
+            class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+            required: true %>
+      </div>
+    </div>
+
+    <!-- Contract Number -->
+    <div>
+      <%= form.label :contract_number, "Contract Number", class: "block text-sm font-medium mb-1" %>
+      <%= form.text_field :contract_number,
+          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm" %>
+    </div>
+  </div>
+
+  <div class="mt-6 flex items-center justify-between">
+    <%= link_to "Cancel",
+                @invoice.persisted? ? invoice_path(@invoice) : invoices_path,
+                class: "text-sm text-slate-600 hover:text-slate-900" %>
+
+    <%= form.submit (@invoice.persisted? ? "Update Invoice" : "Create Invoice"),
+        class: "bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700" %>
+  </div>
+<% end %>

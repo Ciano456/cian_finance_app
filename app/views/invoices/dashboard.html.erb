@@ -1,0 +1,126 @@
+<div class="max-w-5xl mx-auto mt-8 bg-white p-6 rounded-2xl shadow space-y-8">
+  <div class="flex items-center justify-between">
+    <h1 class="text-xl font-semibold">Invoice Dashboard</h1>
+    <div class="space-x-2">
+      <%= link_to "Invoices",
+                  invoices_path,
+                  class: "border border-slate-300 px-3 py-2 rounded text-sm hover:bg-slate-50" %>
+      <%= link_to "Picker",
+                  picker_path,
+                  class: "border border-slate-300 px-3 py-2 rounded text-sm hover:bg-slate-50" %>
+    </div>
+  </div>
+
+  <!-- Monthly totals chart -->
+  <div>
+    <h2 class="text-lg font-semibold mb-2">Monthly Amount Due (Last 12 Months)</h2>
+    <% if @totals_by_month.present? %>
+      <canvas id="monthlyTotalsChart" class="w-full h-64"></canvas>
+    <% else %>
+      <p class="text-sm text-gray-600">No invoice data available for the last 12 months.</p>
+    <% end %>
+  </div>
+
+  <!-- Top customers chart -->
+  <div>
+    <h2 class="text-lg font-semibold mb-2">Top Customers by Amount Due</h2>
+    <% if @totals_by_customer.present? %>
+      <canvas id="topCustomersChart" class="w-full h-64"></canvas>
+    <% else %>
+      <p class="text-sm text-gray-600">No customer totals available yet.</p>
+    <% end %>
+  </div>
+</div>
+
+<%# --- Inline script to render charts with Chart.js --- %>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Guard if Chart isn't loaded for some reason
+    if (typeof Chart === "undefined") return;
+
+    // Monthly totals
+    <% if @totals_by_month.present? %>
+      const monthlyLabels = <%= raw @totals_by_month.map { |month, _|
+        month.strftime("%b %Y")
+      }.to_json %>;
+
+      const monthlyValues = <%= raw @totals_by_month.map { |_, total|
+        total.to_f
+      }.to_json %>;
+
+      const monthlyCtx = document.getElementById("monthlyTotalsChart").getContext("2d");
+      new Chart(monthlyCtx, {
+        type: "bar",
+        data: {
+          labels: monthlyLabels,
+          datasets: [{
+            label: "Amount Due (€)",
+            data: monthlyValues
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const value = context.parsed.y || 0;
+                  return "€ " + value.toFixed(2);
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    <% end %>
+
+    // Top customers
+    <% if @totals_by_customer.present? %>
+      const customerLabels = <%= raw @totals_by_customer.map { |customer, _|
+        customer.presence || "Unknown"
+      }.to_json %>;
+
+      const customerValues = <%= raw @totals_by_customer.map { |_, total|
+        total.to_f
+      }.to_json %>;
+
+      const customerCtx = document.getElementById("topCustomersChart").getContext("2d");
+      new Chart(customerCtx, {
+        type: "bar",
+        data: {
+          labels: customerLabels,
+          datasets: [{
+            label: "Amount Due (€)",
+            data: customerValues
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const value = context.parsed.x || 0;
+                  return "€ " + value.toFixed(2);
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    <% end %>
+  });
+</script>

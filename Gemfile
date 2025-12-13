@@ -54,11 +54,10 @@ group :development do
 end
 
 
-gem 'dotenv-rails'
+gem "dotenv-rails"
 
-gem 'bcrypt', '~> 3.1'
+gem "bcrypt", "~> 3.1"
 
 gem "pg", "~> 1.5"
 
 gem "tailwindcss-rails"
-

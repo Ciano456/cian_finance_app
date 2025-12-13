@@ -1,7 +1,7 @@
 class InvoiceFetcher
   def self.call(month_num:, customer: nil)
     year = Time.zone.now.year
-    params = [year, month_num]
+    params = [ year, month_num ]
 
     sql = <<~SQL
       SELECT
@@ -26,15 +26,15 @@ class InvoiceFetcher
 
     sql << " ORDER BY c.c_company_group, i.customer, i.invoice_number"
 
-    rows = ActiveRecord::Base.connection.exec_query(sql, 'SQL', params)
+    rows = ActiveRecord::Base.connection.exec_query(sql, "SQL", params)
     rows.map do |r|
       {
-        invoice_number:    r['invoice_number'].to_s.strip,
-        customer:          r['customer'].to_s.strip,
-        amount:            r['item_total'].to_f,
-        adjustment_amount: r['adjustment_total'].to_f,
-        total_amount:      r['amount_due'].to_f,
-        company_group:     (r['c_company_group'] || 'Unassigned').to_s.strip,
+        invoice_number:    r["invoice_number"].to_s.strip,
+        customer:          r["customer"].to_s.strip,
+        amount:            r["item_total"].to_f,
+        adjustment_amount: r["adjustment_total"].to_f,
+        total_amount:      r["amount_due"].to_f,
+        company_group:     (r["c_company_group"] || "Unassigned").to_s.strip,
         selected:          false
       }
     end

@@ -41,8 +41,9 @@
               <h3 class="font-semibold text-green-800">KPI Report Generated</h3>
               <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
             </div>
-            <%= link_to (@excel_report_link || "View in Reports"),
-                        (@excel_report_link || reports_path),
+            <%# Always link to reports_path to avoid unsafe params-based URLs %>
+            <%= link_to "View in Reports",
+                        reports_path,
                         class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
           </div>
         </div>
@@ -55,8 +56,9 @@
               <h3 class="font-semibold text-green-800">Finance Report Generated</h3>
               <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
             </div>
-            <%= link_to (@finance_report_link || "View in Reports"),
-                        (@finance_report_link || reports_path),
+            <%# Always link to reports_path to avoid unsafe params-based URLs %>
+            <%= link_to "View in Reports",
+                        reports_path,
                         class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
           </div>
         </div>

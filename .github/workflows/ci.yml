@@ -60,7 +60,12 @@ jobs:
           bundler-cache: true
 
       - name: importmap audit
+        if: hashFiles('config/importmap.rb') != ''
         run: bin/importmap audit
+
+      - name: Skip importmap audit (not using importmap)
+        if: hashFiles('config/importmap.rb') == ''
+        run: echo "Skipping importmap audit because config/importmap.rb was not found."
 
   lint:
     name: Lint – RuboCop

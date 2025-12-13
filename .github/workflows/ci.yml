@@ -12,9 +12,10 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# GitHub Actions workflow for linting, security scans, and tests
 jobs:
-  scan_ruby:
-    name: Security (Ruby) – Brakeman + bundler-audit
+  brakeman:
+    name: Security – Brakeman
     runs-on: ubuntu-latest
 
     steps:
@@ -28,6 +29,19 @@ jobs:
 
       - name: Brakeman (Rails static analysis)
         run: bin/brakeman --no-pager
+
+  bundler_audit:
+    name: Security – bundler-audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
 
       - name: bundler-audit (gem vulnerabilities)
         run: bin/bundler-audit --update

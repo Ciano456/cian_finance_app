@@ -20,7 +20,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "redirects to login when accessing dashboard without login" do
-    get dashboard_invoices_path
+    get dashboard_path
     assert_redirected_to login_path
   end
 

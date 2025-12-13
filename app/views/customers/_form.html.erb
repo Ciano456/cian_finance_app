@@ -1,10 +1,10 @@
-<%= form_with(model: @customer, local: true) do |form| %>
+<%= form_with(model: @customer, local: true, class: "space-y-5") do |form| %>
   <% if @customer.errors.any? %>
-    <div class="mb-4 border border-red-200 bg-red-50 rounded-lg p-3">
-      <p class="text-sm font-semibold text-red-800 mb-1">
+    <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 shadow-sm">
+      <p class="font-semibold">
         There <%= @customer.errors.count == 1 ? "is 1 error" : "are #{@customer.errors.count} errors" %> with this customer:
       </p>
-      <ul class="list-disc pl-5 text-sm text-red-700 space-y-1">
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-red-700">
         <% @customer.errors.full_messages.each do |message| %>
           <li><%= message %></li>
         <% end %>
@@ -14,44 +14,45 @@
 
   <div class="space-y-4">
     <div>
-      <%= form.label :name, "Customer Name", class: "block text-sm font-medium mb-1" %>
+      <%= form.label :name, "Customer Name", class: "block text-sm font-semibold text-slate-700" %>
       <%= form.text_field :name,
-          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]",
           required: true %>
     </div>
 
     <div>
-      <%= form.label :c_company_group, "Company Group", class: "block text-sm font-medium mb-1" %>
+      <%= form.label :c_company_group, "Company Group", class: "block text-sm font-semibold text-slate-700" %>
       <%= form.text_field :c_company_group,
-          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm",
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]",
           required: true %>
     </div>
 
     <div>
-      <%= form.label :c_company_email, "Company Email", class: "block text-sm font-medium mb-1" %>
+      <%= form.label :c_company_email, "Company Email", class: "block text-sm font-semibold text-slate-700" %>
       <%= form.email_field :c_company_email,
-          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm" %>
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]" %>
     </div>
 
     <div>
-      <%= form.label :c_legal_entity, "Legal Entity", class: "block text-sm font-medium mb-1" %>
+      <%= form.label :c_legal_entity, "Legal Entity", class: "block text-sm font-semibold text-slate-700" %>
       <%= form.text_field :c_legal_entity,
-          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm" %>
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]" %>
     </div>
 
     <div>
-      <%= form.label :c_sage_code, "Sage Code", class: "block text-sm font-medium mb-1" %>
+      <%= form.label :c_sage_code, "Sage Code", class: "block text-sm font-semibold text-slate-700" %>
       <%= form.text_field :c_sage_code,
-          class: "w-full border border-slate-300 rounded px-3 py-2 text-sm" %>
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]",
+          required: true %>
     </div>
   </div>
 
-  <div class="mt-6 flex items-center justify-between">
+  <div class="flex items-center justify-between pt-4">
     <%= link_to "Cancel",
                 @customer.persisted? ? customer_path(@customer) : customers_path,
-                class: "text-sm text-slate-600 hover:text-slate-900" %>
+                class: "text-sm font-medium text-slate-500 hover:text-slate-900" %>
 
     <%= form.submit (@customer.persisted? ? "Update Customer" : "Create Customer"),
-        class: "bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700" %>
+        class: "inline-flex items-center rounded-xl bg-[#1F4E9F] px-4 py-2 text-sm font-semibold text-white shadow hover:bg-[#1A438C]" %>
   </div>
 <% end %>

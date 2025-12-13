@@ -1,40 +1,58 @@
-<div class="max-w-5xl mx-auto mt-8 bg-white p-6 rounded-2xl shadow">
-  <h1 class="text-xl font-semibold mb-4">Validation Summary – <%= @month_name %></h1>
+<div class="max-w-5xl mx-auto">
+  <div class="rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-100">
+    <h1 class="text-2xl font-semibold text-slate-900">Validation Summary – <%= @month_name %></h1>
 
-  <p class="text-gray-700 mb-2">Processed invoices: <strong><%= @summary['processed'] %></strong></p>
-  <p class="text-gray-700 mb-2">Errors found: <strong><%= @summary['errors_found'] %></strong></p>
-  <p class="text-gray-700 mb-6">Top customer: <strong><%= @summary['kpi']['top_customer'] %></strong></p>
+    <div class="mt-4 grid grid-cols-1 gap-4 text-sm text-slate-700 sm:grid-cols-3">
+      <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-center">
+        <p class="text-xs uppercase tracking-wide text-slate-500">Processed</p>
+        <p class="mt-1 text-2xl font-semibold text-slate-900"><%= @summary["processed"] %></p>
+      </div>
+      <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-center">
+        <p class="text-xs uppercase tracking-wide text-slate-500">Errors Found</p>
+        <p class="mt-1 text-2xl font-semibold text-slate-900"><%= @summary["errors_found"] %></p>
+      </div>
+      <div class="rounded-xl border border-slate-100 bg-slate-50 p-4 text-center">
+        <p class="text-xs uppercase tracking-wide text-slate-500">Top Customer</p>
+        <p class="mt-1 text-lg font-semibold text-slate-900"><%= @summary["kpi"]["top_customer"] %></p>
+      </div>
+    </div>
 
-  <% if @summary['errors'].present? %>
-    <table class="min-w-full border-collapse border border-slate-200">
-      <thead>
-        <tr class="bg-slate-50">
-          <th>Invoice</th>
-          <th>Customer</th>
-          <th>Code</th>
-          <th>Message</th>
-          <th>Severity</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @summary['errors'].each do |e| %>
-          <tr class="<%= e['severity'] == 'error' ? 'bg-red-50' : 'bg-yellow-50' %>">
-            <td><%= e['invoice'] %></td>
-            <td><%= e['customer'] %></td>
-            <td><%= e['code'] %></td>
-            <td><%= e['message'] %></td>
-            <td><%= e['severity'] %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  <% else %>
-    <p class="text-green-700 font-semibold mt-6"> No issues found.</p>
-  <% end %>
+    <% if @summary["errors"].present? %>
+      <div class="mt-8 overflow-x-auto rounded-2xl border border-slate-100">
+        <table class="min-w-full border-collapse text-sm text-slate-700">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left">Invoice</th>
+              <th class="px-4 py-3 text-left">Customer</th>
+              <th class="px-4 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Message</th>
+              <th class="px-4 py-3 text-left">Severity</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @summary["errors"].each do |e| %>
+              <% row_class = e["severity"] == "error" ? "bg-red-50/80" : "bg-amber-50/80" %>
+              <tr class="<%= row_class %>">
+                <td class="px-4 py-3 font-semibold text-slate-900"><%= e["invoice"] %></td>
+                <td class="px-4 py-3"><%= e["customer"] %></td>
+                <td class="px-4 py-3"><%= e["code"] %></td>
+                <td class="px-4 py-3"><%= e["message"] %></td>
+                <td class="px-4 py-3 capitalize"><%= e["severity"] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="mt-8 rounded-2xl border border-green-200 bg-green-50 p-6 text-center text-green-800">
+        No issues found.
+      </div>
+    <% end %>
 
-  <div class="mt-6">
-    <%= link_to "Back to Picker",
-                picker_path(month_num: @selected_month),
-                class: "bg-blue-600 text-white px-4 py-2 rounded" %>
+    <div class="mt-8">
+      <%= link_to "Back to Picker",
+                  picker_path(month_num: @selected_month),
+                  class: "inline-flex items-center rounded-xl bg-[#1F4E9F] px-4 py-2 text-sm font-semibold text-white shadow hover:bg-[#1A438C]" %>
+    </div>
   </div>
 </div>

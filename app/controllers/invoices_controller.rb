@@ -80,13 +80,41 @@ class InvoicesController < ApplicationController
   # =========
 
   def picker
-    month    = (params[:month_num] || Time.zone.now.month).to_i
-    customer = params[:customer].presence
+    month_param = params[:month_num].presence
+    month       = month_param.to_i
+    month       = Time.zone.now.month unless (1..12).cover?(month)
 
     @months         = (1..12).map { |i| [ i, MONTHS_SHORT[i] ] }
     @selected_month = month
-    @customer       = customer
-    @invoices       = InvoiceFetcher.call(month_num: month, customer: customer)
+    @customer       = params[:customer].to_s.strip
+
+    scope = Invoice.where.not(c_invoice_close_date: nil)
+                   .where("EXTRACT(MONTH FROM c_invoice_close_date) = ?", @selected_month)
+
+    if @customer.present?
+      scope = scope.where("LOWER(customer) LIKE ?", "%#{@customer.downcase}%")
+    end
+
+    scope = scope.order(Arel.sql("LOWER(COALESCE(customer, '')) ASC"), :invoice_number)
+
+    @invoices = scope.map do |invoice|
+      company_group = invoice.customer.presence || "UNKNOWN"
+
+      {
+        invoice_number:    invoice.invoice_number,
+        customer:          company_group,
+        amount:            invoice.item_total.to_f,
+        adjustment_amount: invoice.adjustment_total.to_f,
+        total_amount:      invoice.amount_due.to_f,
+        company_group:     company_group,
+        selected:          false
+      }
+    end
+
+    @excel_report       = params[:excel_report]
+    @excel_report_link  = params[:excel_report_link]
+    @finance_report     = params[:finance_report]
+    @finance_report_link = params[:finance_report_link]
   end
 
   def validate

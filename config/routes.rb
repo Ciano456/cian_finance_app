@@ -1,5 +1,4 @@
 Rails.application.routes.draw do
-  # Root goes to login
   root to: "sessions#new"
 
   # Authentication
@@ -7,24 +6,16 @@ Rails.application.routes.draw do
   post   "/login",  to: "sessions#create"
   delete "/logout", to: "sessions#destroy", as: :logout
 
-  # Customers full CRUD
   resources :customers
 
-  # Invoices full CRUD + dashboard
-  resources :invoices do
-    collection do
-      get :dashboard
-    end
-  end
+  # ✅ Custom invoice routes FIRST (prevents /invoices/:id catching them)
+  get  "/invoices/picker",           to: "invoices#picker",           as: :picker
+  post "/invoices/validate",         to: "invoices#validate",         as: :validate
+  post "/invoices/generate_kpi",     to: "invoices#generate_kpi",     as: :generate_kpi
+  post "/invoices/generate_finance", to: "invoices#generate_finance", as: :generate_finance
+  get  "/invoices/reports",          to: "invoices#reports",          as: :reports
+  get  "/invoices/dashboard",        to: "invoices#dashboard",        as: :dashboard
 
-  # invoice endpoints for picker / validation / exports
-  scope :invoices do
-    get  "/picker",           to: "invoices#picker",           as: :picker
-    post "/validate",         to: "invoices#validate",         as: :validate
-    post "/generate_kpi",     to: "invoices#generate_kpi",     as: :generate_kpi
-    post "/generate_finance", to: "invoices#generate_finance", as: :generate_finance
-  end
-
-  # Reports page
-  get "/reports", to: "invoices#reports", as: :reports
+  # CRUD
+  resources :invoices
 end

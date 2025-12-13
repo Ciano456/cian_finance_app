@@ -1,0 +1,47 @@
+<div class="max-w-5xl mx-auto">
+  <div class="rounded-2xl bg-white p-6 shadow-xl ring-1 ring-slate-100">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-sm text-slate-500">Download generated workbooks</p>
+        <h1 class="text-2xl font-semibold text-slate-900">Reports</h1>
+      </div>
+
+      <%= link_to "Open Picker",
+                  picker_path,
+                  class: "inline-flex items-center rounded-xl bg-[#1F4E9F] px-4 py-2 text-sm font-semibold text-white shadow hover:bg-[#1A438C]" %>
+    </div>
+
+    <% if @items.present? %>
+      <div class="overflow-x-auto rounded-2xl border border-slate-100">
+        <table class="min-w-full border-collapse text-sm text-slate-700">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left">File</th>
+              <th class="px-4 py-3 text-left">Last Modified</th>
+              <th class="px-4 py-3 text-right">Size</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <% @items.each do |item| %>
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-3 font-semibold text-slate-900"><%= item[:name] %></td>
+                <td class="px-4 py-3"><%= item[:modified]&.strftime("%d %b %Y %H:%M") %></td>
+                <td class="px-4 py-3 text-right font-semibold text-slate-900"><%= item[:size] %></td>
+                <td class="px-4 py-3 text-right">
+                  <%= link_to "Download",
+                              "/report-files/#{item[:name]}",
+                              class: "inline-flex items-center rounded-lg border border-[#1F4E9F] px-3 py-1 text-xs font-semibold text-[#1F4E9F] hover:bg-[#1F4E9F] hover:text-white" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div class="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-600">
+        No reports generated yet. Run the picker validation to see files here.
+      </div>
+    <% end %>
+  </div>
+</div>

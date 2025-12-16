@@ -21,11 +21,21 @@
     </div>
 
     <div>
-      <%= form.label :customer, "Customer (name)", class: "block text-sm font-semibold text-slate-700" %>
-      <%= form.text_field :customer,
-          placeholder: "Match the customer name exactly",
-          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]",
-          required: true %>
+      <%= form.label :customer_id, "Customer", class: "block text-sm font-semibold text-slate-700" %>
+      <%= form.collection_select :customer_id,
+          @customers,
+          :id,
+          :name,
+          { include_blank: "Select a customer" },
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]" %>
+      <p class="mt-1 text-xs text-slate-500">Leave blank only when a matching customer record does not exist.</p>
+    </div>
+
+    <div>
+      <%= form.label :customer_name, "Legacy Customer Name (optional)", class: "block text-sm font-semibold text-slate-700" %>
+      <%= form.text_field :customer_name,
+          placeholder: "Only used if no customer is selected",
+          class: "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1F4E9F]" %>
     </div>
 
     <div>

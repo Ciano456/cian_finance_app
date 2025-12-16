@@ -5,7 +5,7 @@
         <p class="text-sm uppercase tracking-wide text-slate-400">Invoice</p>
         <h1 class="text-2xl font-semibold text-slate-900">#<%= @invoice.invoice_number %></h1>
         <p class="text-sm text-slate-500">
-          <span class="font-semibold text-slate-800"><%= @invoice.customer.presence || "-" %></span>
+          <span class="font-semibold text-slate-800"><%= @invoice.display_customer_name || "-" %></span>
           • <%= @invoice.c_invoice_close_date&.strftime("%d %b %Y") %>
         </p>
       </div>

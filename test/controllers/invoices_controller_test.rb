@@ -5,7 +5,7 @@ class InvoicesControllerTest < ActionDispatch::IntegrationTest
     # Minimal invoice record so index/dashboard etc. have something to work with
     @invoice = Invoice.create!(
       invoice_number:       "INV-200",
-      customer:             "Test Customer",
+      customer_name:        "Test Customer",
       c_invoice_close_date: Date.today,
       item_total:           100,
       adjustment_total:     0,

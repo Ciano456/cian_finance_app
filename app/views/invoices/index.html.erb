@@ -44,7 +44,7 @@
                               invoice_path(invoice),
                               class: "text-[#1F4E9F] hover:underline" %>
                 </td>
-                <td class="px-4 py-3"><%= invoice.customer.presence || "-" %></td>
+                <td class="px-4 py-3"><%= invoice.display_customer_name || "-" %></td>
                 <td class="px-4 py-3"><%= invoice.c_invoice_close_date&.strftime("%d %b %Y") %></td>
                 <td class="px-4 py-3 text-right"><%= number_to_currency(invoice.item_total, unit: "€") %></td>
                 <td class="px-4 py-3 text-right"><%= number_to_currency(invoice.adjustment_total, unit: "€") %></td>

@@ -1,6 +1,6 @@
 class Customer < ApplicationRecord
-  # invoices.customer (string) will store the customer's name
-  has_many :invoices, primary_key: :name, foreign_key: :customer
+  has_many :invoices, dependent: :nullify
+  has_many :legacy_invoices, class_name: "Invoice", primary_key: :name, foreign_key: :customer
 
   validates :name, presence: true
   validates :c_company_group, presence: true

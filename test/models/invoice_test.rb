@@ -1,10 +1,12 @@
 require "test_helper"
 
 class InvoiceTest < ActiveSupport::TestCase
-  test "can create an invoice with core attributes" do
+  test "can create an invoice with associated customer" do
+    customer = Customer.create!(name: "Test Customer", c_company_group: "Group A")
+
     invoice = Invoice.new(
       invoice_number:       "INV-123",
-      customer:             "Test Customer",
+      customer:             customer,
       c_invoice_close_date: Date.today,
       item_total:           100.0,
       adjustment_total:     0.0,
@@ -14,13 +16,14 @@ class InvoiceTest < ActiveSupport::TestCase
 
     assert invoice.save, "Invoice with valid attributes should be saved"
     assert_equal "INV-123", invoice.invoice_number
-    assert_equal "Test Customer", invoice.customer
+    assert_equal "Test Customer", invoice.customer_name
+    assert_equal customer.id, invoice.customer_id
   end
 
-  test "amount fields default to numeric values" do
+  test "can still create with a legacy customer name" do
     invoice = Invoice.new(
       invoice_number:       "INV-456",
-      customer:             "Another Customer",
+      customer_name:        "Another Customer",
       c_invoice_close_date: Date.today
     )
 
@@ -29,5 +32,7 @@ class InvoiceTest < ActiveSupport::TestCase
     assert_kind_of BigDecimal, invoice.item_total
     assert_kind_of BigDecimal, invoice.adjustment_total
     assert_kind_of BigDecimal, invoice.amount_due
+    assert_equal "Another Customer", invoice.customer_name
+    assert_nil invoice.customer_id
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_11_11_133904) do
+ActiveRecord::Schema[8.1].define(version: 2025_12_16_100500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -33,11 +33,15 @@ ActiveRecord::Schema[8.1].define(version: 2025_11_11_133904) do
     t.string "contract_number"
     t.datetime "created_at", null: false
     t.string "customer", null: false
+    t.bigint "customer_id"
     t.string "invoice_number", null: false
     t.decimal "item_total", precision: 15, scale: 2, default: "0.0", null: false
     t.datetime "updated_at", null: false
     t.index ["c_invoice_close_date"], name: "index_invoices_on_c_invoice_close_date"
     t.index ["customer"], name: "index_invoices_on_customer"
+    t.index ["customer_id"], name: "index_invoices_on_customer_id"
     t.index ["invoice_number"], name: "index_invoices_on_invoice_number"
   end
+
+  add_foreign_key "invoices", "customers"
 end

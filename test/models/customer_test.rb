@@ -23,7 +23,7 @@ class CustomerTest < ActiveSupport::TestCase
 
     invoice1 = Invoice.create!(
       invoice_number:       "INV-100",
-      customer:             customer.name,
+      customer:             customer,
       c_invoice_close_date: Date.today,
       item_total:           50,
       adjustment_total:     0,
@@ -32,7 +32,7 @@ class CustomerTest < ActiveSupport::TestCase
 
     invoice2 = Invoice.create!(
       invoice_number:       "INV-101",
-      customer:             customer.name,
+      customer:             customer,
       c_invoice_close_date: Date.today,
       item_total:           75,
       adjustment_total:     0,

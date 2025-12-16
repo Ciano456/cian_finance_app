@@ -1,6 +1,7 @@
 class InvoicesController < ApplicationController
   before_action :require_login!
   before_action :set_invoice, only: %i[show edit update destroy]
+  before_action :load_customers, only: %i[new create edit update]
 
   MONTHS_SHORT = {
     1 => "Jan", 2 => "Feb", 3 => "Mar", 4 => "Apr", 5 => "May", 6 => "Jun",
@@ -14,7 +15,7 @@ class InvoicesController < ApplicationController
   # GET /invoices
   def index
     # use your real columns + association name
-    @invoices = Invoice.includes(:customer_record).order(c_invoice_close_date: :desc)
+    @invoices = Invoice.includes(:customer).order(c_invoice_close_date: :desc)
   end
 
   # GET /invoices/:id
@@ -68,8 +69,10 @@ class InvoicesController < ApplicationController
       .sort_by { |month, _| month }
 
     # Top 10 customers by total amount_due
+    customer_name_sql = "COALESCE(customers.name, invoices.customer, 'Unknown')"
     @totals_by_customer = Invoice
-      .group(:customer)
+      .left_joins(:customer)
+      .group(customer_name_sql)
       .sum(:amount_due)
       .sort_by { |_, total| -total }
       .first(10)
@@ -80,6 +83,7 @@ class InvoicesController < ApplicationController
   # =========
 
   def picker
+    customer_name_sql = "COALESCE(customers.name, invoices.customer, '')"
     month_param = params[:month_num].presence
     month       = month_param.to_i
     month       = Time.zone.now.month unless (1..12).cover?(month)
@@ -88,17 +92,18 @@ class InvoicesController < ApplicationController
     @selected_month = month
     @customer       = params[:customer].to_s.strip
 
-    scope = Invoice.where.not(c_invoice_close_date: nil)
+    scope = Invoice.left_joins(:customer)
+                   .where.not(c_invoice_close_date: nil)
                    .where("EXTRACT(MONTH FROM c_invoice_close_date) = ?", @selected_month)
 
     if @customer.present?
-      scope = scope.where("LOWER(customer) LIKE ?", "%#{@customer.downcase}%")
+      scope = scope.where("LOWER(#{customer_name_sql}) LIKE ?", "%#{@customer.downcase}%")
     end
 
-    scope = scope.order(Arel.sql("LOWER(COALESCE(customer, '')) ASC"), :invoice_number)
+    scope = scope.order(Arel.sql("LOWER(#{customer_name_sql}) ASC"), :invoice_number)
 
     @invoices = scope.map do |invoice|
-      company_group = invoice.customer.presence || "UNKNOWN"
+      company_group = invoice.display_customer_name || "UNKNOWN"
 
       {
         invoice_number:    invoice.invoice_number,
@@ -178,10 +183,16 @@ class InvoicesController < ApplicationController
     @invoice = Invoice.find(params[:id])
   end
 
+  def load_customers
+    @customers = Customer.order(:name)
+  end
+
   def invoice_params
     # matches schema.rb
-    params.require(:invoice).permit(
+    permitted = params.require(:invoice).permit(
       :invoice_number,
+      :customer_id,
+      :customer_name,
       :customer,
       :c_invoice_close_date,
       :item_total,
@@ -189,5 +200,8 @@ class InvoicesController < ApplicationController
       :amount_due,
       :contract_number
     )
+
+    permitted[:customer_name] ||= permitted.delete(:customer) if permitted[:customer].present?
+    permitted
   end
 end

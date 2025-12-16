@@ -63,3 +63,5 @@ gem "pg", "~> 1.5"
 gem "tailwindcss-rails"
 
 gem "csv"
+
+gem "dotenv-rails", groups: [:development, :test]

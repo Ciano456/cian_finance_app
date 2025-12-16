@@ -114,9 +114,10 @@ Environment variables are used to configure database access securely.
 
 ## Project Structure
 
-- `app/controllers` – Application logic
-- `app/models` – Database models
+- `app/controllers` – Application logic and request handling
+- `app/models` – Database models and associations
 - `app/views` – Tailwind-styled UI views
+- `app/services` – Business logic and reporting services
 - `config/routes.rb` – Application routing
 - `test/` – Automated tests
 - `.github/workflows` – CI configuration

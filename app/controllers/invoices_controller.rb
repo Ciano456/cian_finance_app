@@ -142,9 +142,9 @@ class InvoicesController < ApplicationController
       .sum(:amount_due)
 
     csv = CSV.generate(headers: true) do |csv_data|
-      csv_data << ["Sage Code", "Total Amount Due"]
+      csv_data << [ "Sage Code", "Total Amount Due" ]
       totals_by_sage.each do |code, total|
-        csv_data << [code.presence || "MISSING_SAGE_CODE", total.to_f]
+        csv_data << [ code.presence || "MISSING_SAGE_CODE", total.to_f ]
       end
     end
 
@@ -242,23 +242,39 @@ class InvoicesController < ApplicationController
     end
 
     month_date = month_date.beginning_of_month
-    [month_date, month_date.beginning_of_month..month_date.end_of_month]
+    [ month_date, month_date.beginning_of_month..month_date.end_of_month ]
   end
 
   def picker_scope(month_range:, customer_query:)
+    name_expr = lowered_customer_name
     scope = Invoice.left_joins(:customer)
                    .where.not(c_invoice_close_date: nil)
                    .where(c_invoice_close_date: month_range)
 
     if customer_query.present?
-      scope = scope.where("LOWER(#{coalesced_customer_name_sql}) LIKE ?", "%#{customer_query.downcase}%")
+      scope = scope.where(name_expr.matches("%#{customer_query.downcase}%"))
     end
 
-    scope.order(Arel.sql("LOWER(#{coalesced_customer_name_sql}) ASC"), :invoice_number)
+    scope.order(name_expr.asc, :invoice_number)
   end
 
-  def coalesced_customer_name_sql
-    "COALESCE(customers.name, invoices.customer, '')"
+  def coalesced_customer_name_arel
+    @coalesced_customer_name_arel ||= begin
+      invoices = Invoice.arel_table
+      customers = Customer.arel_table
+      Arel::Nodes::NamedFunction.new(
+        "COALESCE",
+        [
+          customers[:name],
+          invoices[:customer],
+          Arel::Nodes.build_quoted("")
+        ]
+      )
+    end
+  end
+
+  def lowered_customer_name
+    @lowered_customer_name ||= Arel::Nodes::NamedFunction.new("LOWER", [coalesced_customer_name_arel])
   end
 
   def invoice_params

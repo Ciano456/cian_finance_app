@@ -64,4 +64,4 @@ gem "tailwindcss-rails"
 
 gem "csv"
 
-gem "dotenv-rails", groups: [:development, :test]
+gem "dotenv-rails", groups: [ :development, :test ]

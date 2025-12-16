@@ -274,7 +274,7 @@ class InvoicesController < ApplicationController
   end
 
   def lowered_customer_name
-    @lowered_customer_name ||= Arel::Nodes::NamedFunction.new("LOWER", [coalesced_customer_name_arel])
+    @lowered_customer_name ||= Arel::Nodes::NamedFunction.new("LOWER", [ coalesced_customer_name_arel ])
   end
 
   def invoice_params

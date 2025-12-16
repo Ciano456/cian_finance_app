@@ -41,7 +41,7 @@
               <h3 class="font-semibold text-green-800">KPI Report Generated</h3>
               <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
             </div>
-            <%# Always link to reports_path to avoid unsafe params-based URLs %>
+            <%# Link to the reports page instead of trusting a param-built URL %>
             <%= link_to "View in Reports",
                         reports_path,
                         class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
@@ -56,7 +56,7 @@
               <h3 class="font-semibold text-green-800">Finance Report Generated</h3>
               <p class="text-sm text-green-600 mt-1">Your Excel report is ready.</p>
             </div>
-            <%# Always link to reports_path to avoid unsafe params-based URLs %>
+            <%# Link to the reports page instead of trusting a param-built URL %>
             <%= link_to "View in Reports",
                         reports_path,
                         class: "inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-green-700" %>
@@ -148,7 +148,7 @@
       <input type="hidden" name="month" value="<%= @selected_month %>">
       <input type="hidden" name="customer" value="<%= @customer.to_s %>">
 
-      <!-- ACTION BUTTONS — three endpoints via formaction -->
+      <!-- ACTION BUTTONS — three endpoints -->
       <div class="mt-6 flex flex-wrap gap-3 justify-end">
         <button id="validate-btn" type="submit"
                 formaction="<%= validate_path %>"
@@ -157,19 +157,17 @@
           Validate Selected
         </button>
 
-        <button id="kpi-btn" type="submit"
-                formaction="<%= generate_kpi_path %>"
-                class="inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F]"
-                disabled>
-          Generate KPI Report
-        </button>
+        <%= link_to picker_export_path(month: @selected_month, customer: @customer.to_s),
+                    id: "kpi-btn",
+                    class: "inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F] pointer-events-none opacity-50 cursor-not-allowed" do %>
+          Download Picker CSV
+        <% end %>
 
-        <button id="finance-btn" type="submit"
-                formaction="<%= generate_finance_path %>"
-                class="inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F]"
-                disabled>
-          Generate Finance Report
-        </button>
+        <%= link_to sage_export_path(month: @selected_month, customer: @customer.to_s),
+                    id: "finance-btn",
+                    class: "inline-flex items-center rounded-lg bg-[#1F4E9F] px-5 py-2.5 text-sm font-semibold text-white shadow hover:bg-[#1A438C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#1F4E9F] pointer-events-none opacity-50 cursor-not-allowed" do %>
+          Download Sage Export CSV
+        <% end %>
       </div>
     </div>
   <% end %>
@@ -195,12 +193,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const customerHidden = (document.querySelector('input[name="customer"]') || {}).value || "ALL";
   const STORAGE_KEY    = `invsel:${monthHidden}:${customerHidden}`;
 
-  function setDisabled(el, disabled) {
-    if (!el) return;
+ function setDisabled(el, disabled) {
+  if (!el) return;
+
+  if ("disabled" in el) {
     el.disabled = disabled;
     el.classList.toggle("opacity-50", disabled);
     el.classList.toggle("cursor-not-allowed", disabled);
+    return;
   }
+
+  el.classList.toggle("pointer-events-none", disabled);
+  el.classList.toggle("opacity-50", disabled);
+  el.classList.toggle("cursor-not-allowed", disabled);
+  el.setAttribute("aria-disabled", disabled ? "true" : "false");
+}
+
 
   function updateActionButtons() {
     const anyChecked = checkboxes.some(b => b.checked);

@@ -1,4 +1,5 @@
 class InvoiceFetcher
+  # Legacy SQL helper used by the picker; mirrors the grouping expected in old spreadsheets
   def self.call(month_num:, customer: nil)
     year = Time.zone.now.year
     params = [ year, month_num ]

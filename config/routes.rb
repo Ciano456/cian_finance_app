@@ -8,8 +8,10 @@ Rails.application.routes.draw do
 
   resources :customers
 
-  # ✅ Custom invoice routes FIRST (prevents /invoices/:id catching them)
+  # バ. Custom invoice routes FIRST (prevents /invoices/:id catching them)
   get  "/invoices/picker",           to: "invoices#picker",           as: :picker
+  get  "/invoices/picker_export",    to: "invoices#picker_export",    as: :picker_export
+  get  "/invoices/sage_export",      to: "invoices#sage_export",      as: :sage_export
   post "/invoices/validate",         to: "invoices#validate",         as: :validate
   post "/invoices/generate_kpi",     to: "invoices#generate_kpi",     as: :generate_kpi
   post "/invoices/generate_finance", to: "invoices#generate_finance", as: :generate_finance

@@ -1,3 +1,5 @@
+require "csv"
+
 class InvoicesController < ApplicationController
   before_action :require_login!
   before_action :set_invoice, only: %i[show edit update destroy]
@@ -8,26 +10,17 @@ class InvoicesController < ApplicationController
     7 => "Jul", 8 => "Aug", 9 => "Sep", 10 => "Oct", 11 => "Nov", 12 => "Dec"
   }.freeze
 
-  # =========
-  # CRUD ACTIONS
-  # =========
-
-  # GET /invoices
   def index
-    # use your real columns + association name
     @invoices = Invoice.includes(:customer).order(c_invoice_close_date: :desc)
   end
 
-  # GET /invoices/:id
   def show
   end
 
-  # GET /invoices/new
   def new
     @invoice = Invoice.new
   end
 
-  # POST /invoices
   def create
     @invoice = Invoice.new(invoice_params)
     if @invoice.save
@@ -37,11 +30,9 @@ class InvoicesController < ApplicationController
     end
   end
 
-  # GET /invoices/:id/edit
   def edit
   end
 
-  # PATCH/PUT /invoices/:id
   def update
     if @invoice.update(invoice_params)
       redirect_to @invoice, notice: "Invoice was successfully updated."
@@ -50,25 +41,18 @@ class InvoicesController < ApplicationController
     end
   end
 
-  # DELETE /invoices/:id
   def destroy
     @invoice.destroy
     redirect_to invoices_path, notice: "Invoice was successfully deleted."
   end
 
-  # =========
-  # DASHBOARD (Chart.js)
-  # =========
-
   def dashboard
-    # Monthly totals (amount_due) over last 12 months
     @totals_by_month = Invoice
       .where(c_invoice_close_date: 12.months.ago.beginning_of_month..Time.zone.today.end_of_month)
       .group("DATE_TRUNC('month', c_invoice_close_date)")
       .sum(:amount_due)
       .sort_by { |month, _| month }
 
-    # Top 10 customers by total amount_due
     customer_name_sql = "COALESCE(customers.name, invoices.customer, 'Unknown')"
     @totals_by_customer = Invoice
       .left_joins(:customer)
@@ -78,31 +62,17 @@ class InvoicesController < ApplicationController
       .first(10)
   end
 
-  # =========
-  # EXISTING PICKER / REPORTS ACTIONS
-  # =========
-
+  # Picker and exports share the same filtering so everyone sees the same rows
   def picker
-    customer_name_sql = "COALESCE(customers.name, invoices.customer, '')"
-    month_param = params[:month_num].presence
-    month       = month_param.to_i
-    month       = Time.zone.now.month unless (1..12).cover?(month)
+    month_date, month_range = month_range_from_params
 
     @months         = (1..12).map { |i| [ i, MONTHS_SHORT[i] ] }
-    @selected_month = month
+    @selected_month = month_date.month
     @customer       = params[:customer].to_s.strip
 
-    scope = Invoice.left_joins(:customer)
-                   .where.not(c_invoice_close_date: nil)
-                   .where("EXTRACT(MONTH FROM c_invoice_close_date) = ?", @selected_month)
+    invoices_scope = picker_scope(month_range: month_range, customer_query: @customer)
 
-    if @customer.present?
-      scope = scope.where("LOWER(#{customer_name_sql}) LIKE ?", "%#{@customer.downcase}%")
-    end
-
-    scope = scope.order(Arel.sql("LOWER(#{customer_name_sql}) ASC"), :invoice_number)
-
-    @invoices = scope.map do |invoice|
+    @invoices = invoices_scope.map do |invoice|
       company_group = invoice.display_customer_name || "UNKNOWN"
 
       {
@@ -122,6 +92,67 @@ class InvoicesController < ApplicationController
     @finance_report_link = params[:finance_report_link]
   end
 
+  # CSV download to mirror the picker results; GET so links can trigger it without CSRF fuss
+  def picker_export
+    month_date, month_range = month_range_from_params
+    customer_query = params[:customer].to_s.strip
+    invoices = picker_scope(month_range: month_range, customer_query: customer_query).includes(:customer)
+
+    csv = CSV.generate(headers: true) do |csv_data|
+      csv_data << [
+        "Invoice Number",
+        "Customer Name",
+        "Company Group",
+        "Sage Code",
+        "Close Date",
+        "Item Total",
+        "Adjustment Total",
+        "Amount Due"
+      ]
+
+      invoices.each do |invoice|
+        csv_data << [
+          invoice.invoice_number,
+          invoice.display_customer_name,
+          invoice.customer&.c_company_group,
+          invoice.customer&.c_sage_code,
+          invoice.c_invoice_close_date&.strftime("%Y-%m-%d"),
+          invoice.item_total.to_f,
+          invoice.adjustment_total.to_f,
+          invoice.amount_due.to_f
+        ]
+      end
+    end
+
+    send_data csv,
+              type: "text/csv",
+              filename: "invoices-#{month_date.strftime('%Y-%m')}.csv"
+  end
+
+  # Summarised CSV for Sage import; still GET so download buttons can just link
+  def sage_export
+    month_date, month_range = month_range_from_params
+    customer_query = params[:customer].to_s.strip
+    scope = picker_scope(month_range: month_range, customer_query: customer_query)
+
+    sage_code_sql = "COALESCE(customers.c_sage_code, 'MISSING_SAGE_CODE')"
+    totals_by_sage = scope
+      .unscope(:order)
+      .group(sage_code_sql)
+      .sum(:amount_due)
+
+    csv = CSV.generate(headers: true) do |csv_data|
+      csv_data << ["Sage Code", "Total Amount Due"]
+      totals_by_sage.each do |code, total|
+        csv_data << [code.presence || "MISSING_SAGE_CODE", total.to_f]
+      end
+    end
+
+    send_data csv,
+              type: "text/csv",
+              filename: "sage-totals-#{month_date.strftime('%Y-%m')}.csv"
+  end
+
   def validate
     month = params[:month].to_i
     invoice_numbers = Array(params[:invoice_numbers]).map(&:to_s)
@@ -139,6 +170,7 @@ class InvoicesController < ApplicationController
   end
 
   def generate_kpi
+    # POST because we write a file on disk rather than just streaming a GET
     month = params[:month].to_i
     name  = "KPI Summary - #{MONTHS_SHORT[month]} #{Time.zone.now.year}.xlsx"
 
@@ -150,6 +182,7 @@ class InvoicesController < ApplicationController
   end
 
   def generate_finance
+    # Same idea as KPI: creating a file is treated as a side effect, so keep it POST
     month = params[:month].to_i
     name  = "Finance_Report_#{MONTHS_SHORT[month]}_#{Time.zone.now.year}.xlsx"
 
@@ -187,8 +220,49 @@ class InvoicesController < ApplicationController
     @customers = Customer.order(:name)
   end
 
+  def month_range_from_params
+    month_param = params[:month].presence
+
+    month_date =
+      begin
+        month_param ? Date.strptime(month_param, "%Y-%m") : nil
+      rescue ArgumentError
+        nil
+      end
+
+    unless month_date
+      month_date =
+        begin
+          month_num = params[:month_num].to_i
+          month_num = Time.zone.today.month unless (1..12).cover?(month_num)
+          Date.new(Time.zone.today.year, month_num, 1)
+        rescue ArgumentError
+          Time.zone.today.to_date.beginning_of_month
+        end
+    end
+
+    month_date = month_date.beginning_of_month
+    [month_date, month_date.beginning_of_month..month_date.end_of_month]
+  end
+
+  def picker_scope(month_range:, customer_query:)
+    scope = Invoice.left_joins(:customer)
+                   .where.not(c_invoice_close_date: nil)
+                   .where(c_invoice_close_date: month_range)
+
+    if customer_query.present?
+      scope = scope.where("LOWER(#{coalesced_customer_name_sql}) LIKE ?", "%#{customer_query.downcase}%")
+    end
+
+    scope.order(Arel.sql("LOWER(#{coalesced_customer_name_sql}) ASC"), :invoice_number)
+  end
+
+  def coalesced_customer_name_sql
+    "COALESCE(customers.name, invoices.customer, '')"
+  end
+
   def invoice_params
-    # matches schema.rb
+    # Permit both the new FK and the legacy string while we transition
     permitted = params.require(:invoice).permit(
       :invoice_number,
       :customer_id,

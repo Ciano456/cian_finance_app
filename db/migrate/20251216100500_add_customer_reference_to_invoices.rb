@@ -1,4 +1,5 @@
 class AddCustomerReferenceToInvoices < ActiveRecord::Migration[8.1]
+  # Moving invoices to a real FK while keeping the old customer string for now
   disable_ddl_transaction!
 
   def up

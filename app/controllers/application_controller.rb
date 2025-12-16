@@ -10,7 +10,7 @@ class ApplicationController < ActionController::Base
 
   private
 
-  # user session logic
+  # Sessions are cookie-only; no user model here, just a simple hash
   def current_user
     @current_user ||= session[:user]
   end

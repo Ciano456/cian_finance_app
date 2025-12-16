@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
 
 
   def create
-    # TEMPORARY: hardcode admin user and hash
+    # Quick auth stub for the prototype; swap for real user table later
     users = {
       "admin" => {
         hash: "$2a$12$CohmB81CGxbkN.Vmu6ALOetO1umU36xGQ/vn0ewRNyK/ojCJGArVy",

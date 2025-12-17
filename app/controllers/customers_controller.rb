@@ -1,3 +1,9 @@
+# ============================================
+# Student Name: Cian O'Connor
+# Student Email: x22109668@student.ncirl.ie
+# Student Number: 22109668
+# ============================================
+
 class CustomersController < ApplicationController
   before_action :require_login!
   before_action :set_customer, only: %i[show edit update destroy]

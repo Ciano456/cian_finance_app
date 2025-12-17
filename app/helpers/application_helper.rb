@@ -1,3 +1,9 @@
+# ============================================
+# Student Name: Cian O'Connor
+# Student Email: x22109668@student.ncirl.ie
+# Student Number: 22109668
+# ============================================
+
 module ApplicationHelper
   # Keep nav links looking consistent and highlight the current page
   def nav_link_to(text, path, active_if:)

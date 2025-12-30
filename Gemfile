@@ -56,7 +56,7 @@ end
 
 gem "bcrypt", "~> 3.1"
 
-gem "pg", "~> 1.5"
+gem "pg", "~> 1.6"
 
 gem "tailwindcss-rails"
 
